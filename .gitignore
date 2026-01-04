@@ -91,3 +91,4 @@ config/secrets.yaml
 *.pdf
 *.xls
 *.xlsx
+.hf_token
