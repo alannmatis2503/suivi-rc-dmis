@@ -1,0 +1,10 @@
+streamlit>=1.31.0
+pandas>=2.2.0
+plotly>=5.18.0
+openpyxl>=3.1.2
+pyyaml>=6.0.1
+streamlit-authenticator>=0.4.0
+babel>=2.14.0
+bcrypt>=4.1.2
+python-dateutil>=2.8.2
+pdfplumber>=0.10.0

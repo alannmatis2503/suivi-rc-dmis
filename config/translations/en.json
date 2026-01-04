@@ -1,0 +1,19 @@
+{
+  "app_title": "CEMAC Debt Management System",
+  "navigation": "Navigation",
+  "menu_dashboard": "Dashboard",
+  "menu_loans": "Loan Management",
+  "menu_schedule": "Payment Schedules",
+  "menu_analytics": "Analytics",
+  "menu_import": "Data Import",
+  "menu_admin": "Administration",
+  "error_login": "Incorrect username or password",
+  "enter_credentials": "Please enter your credentials",
+  "default_credentials": "Default: admin / admin123",
+  "welcome": "Welcome",
+  "logout": "Logout",
+  "login": "Login",
+  "username": "Username",
+  "password": "Password",
+  "language": "Language"
+}

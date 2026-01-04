@@ -1,0 +1,19 @@
+{
+  "app_title": "Sistema de Gestión de Deuda CEMAC",
+  "navigation": "Navegación",
+  "menu_dashboard": "Panel de control",
+  "menu_loans": "Gestión de préstamos",
+  "menu_schedule": "Calendarios de pago",
+  "menu_analytics": "Análisis",
+  "menu_import": "Importación de datos",
+  "menu_admin": "Administración",
+  "error_login": "Nombre de usuario o contraseña incorrectos",
+  "enter_credentials": "Por favor ingrese sus credenciales",
+  "default_credentials": "Predeterminado: admin / admin123",
+  "welcome": "Bienvenido",
+  "logout": "Cerrar sesión",
+  "login": "Iniciar sesión",
+  "username": "Nombre de usuario",
+  "password": "Contraseña",
+  "language": "Idioma"
+}

@@ -1,0 +1,19 @@
+{
+  "app_title": "Système de Gestion de la Dette CEMAC",
+  "navigation": "Navigation",
+  "menu_dashboard": "Tableau de bord",
+  "menu_loans": "Gestion des prêts",
+  "menu_schedule": "Échéanciers",
+  "menu_analytics": "Analyses",
+  "menu_import": "Import de données",
+  "menu_admin": "Administration",
+  "error_login": "Nom d'utilisateur ou mot de passe incorrect",
+  "enter_credentials": "Veuillez saisir vos identifiants",
+  "default_credentials": "Par défaut: admin / admin123",
+  "welcome": "Bienvenue",
+  "logout": "Déconnexion",
+  "login": "Connexion",
+  "username": "Nom d'utilisateur",
+  "password": "Mot de passe",
+  "language": "Langue"
+}
