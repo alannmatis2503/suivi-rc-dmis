@@ -1,5 +1,6 @@
 """
 Vue Streamlit pour la gestion des créanciers
+Avec modification et suppression
 """
 import streamlit as st
 import pandas as pd
@@ -11,10 +12,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.models.database import Database
 import config
 
+
 def show_creditors_view():
     """Page de gestion des créanciers"""
     
     st.title("🏦 Gestion des Créanciers")
+    
+    # Vérifier si on est en mode édition
+    if st.session_state.get('edit_creditor_id'):
+        show_edit_creditor_form(st.session_state['edit_creditor_id'])
+        if st.button("← Retour à la liste"):
+            st.session_state['edit_creditor_id'] = None
+            st.rerun()
+        return
     
     tab1, tab2 = st.tabs(["📋 Liste des créanciers", "➕ Nouveau créancier"])
     
@@ -40,7 +50,7 @@ def show_creditors_list():
                 c.name_fr as pays,
                 COUNT(l.id) as nb_prets
             FROM creditors cr
-            LEFT JOIN countries c ON cr.country_code = c.code
+            LEFT JOIN countries c ON cr.country_code = c.code_iso3 OR cr.country_code = c.code_iso2
             LEFT JOIN loans l ON cr.id = l.creditor_id
             GROUP BY cr.id, cr.code, cr.name, cr.type, c.name_fr
             ORDER BY cr.name
@@ -99,22 +109,34 @@ def show_creditors_list():
             if selected_id:
                 col1, col2 = st.columns(2)
                 with col1:
-                    if st.button("✏️ Modifier"):
+                    if st.button("✏️ Modifier", key=f"edit_cred_{selected_id}"):
                         st.session_state['edit_creditor_id'] = selected_id
-                        st.info("Fonctionnalité à venir")
+                        st.rerun()
                 with col2:
-                    if st.button("🗑️ Supprimer", type="secondary"):
+                    if st.button("🗑️ Supprimer", type="secondary", key=f"del_cred_{selected_id}"):
                         # Vérifier les prêts liés
                         nb_loans = filtered_df[filtered_df['id'] == selected_id]['nb_prets'].values[0]
                         if nb_loans > 0:
                             st.warning(f"⚠️ Ce créancier a {nb_loans} prêt(s) associé(s). Suppression impossible.")
                         else:
-                            if st.checkbox("Confirmer la suppression"):
-                                with Database() as db_del:
-                                    db_del.execute("DELETE FROM creditors WHERE id = ?", (selected_id,))
-                                    db_del.commit()
-                                st.success("✅ Créancier supprimé")
-                                st.rerun()
+                            st.session_state[f'confirm_delete_cred_{selected_id}'] = True
+                
+                # Confirmation suppression
+                if st.session_state.get(f'confirm_delete_cred_{selected_id}'):
+                    st.warning("⚠️ Confirmer la suppression ?")
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        if st.button("✅ Oui", key=f"yes_cred_{selected_id}"):
+                            with Database() as db_del:
+                                db_del.execute("DELETE FROM creditors WHERE id = ?", (selected_id,))
+                                db_del.connection.commit()
+                            st.success("✅ Créancier supprimé")
+                            del st.session_state[f'confirm_delete_cred_{selected_id}']
+                            st.rerun()
+                    with c2:
+                        if st.button("❌ Non", key=f"no_cred_{selected_id}"):
+                            del st.session_state[f'confirm_delete_cred_{selected_id}']
+                            st.rerun()
 
 
 def show_new_creditor_form():
@@ -123,7 +145,10 @@ def show_new_creditor_form():
     st.subheader("Enregistrer un nouveau créancier")
     
     with Database() as db:
-        countries = db.fetchall("SELECT code, name_fr FROM countries ORDER BY name_fr")
+        countries = db.fetchall("SELECT code_iso3 as code, name_fr FROM countries ORDER BY name_fr")
+    
+    # Créer un dictionnaire pour le mapping
+    countries_dict = {c['code']: c['name_fr'] for c in countries}
     
     with st.form("new_creditor_form"):
         code = st.text_input(
@@ -148,10 +173,11 @@ def show_new_creditor_form():
             }.get(x, x)
         )
         
+        country_options = [None] + list(countries_dict.keys())
         country_code = st.selectbox(
             "Pays d'origine",
-            [None] + [c['code'] for c in countries],
-            format_func=lambda x: dict(countries).get(x, {}).get('name_fr', 'Non spécifié') if x else 'Non spécifié'
+            country_options,
+            format_func=lambda x: countries_dict.get(x, 'Non spécifié') if x else 'Non spécifié'
         )
         
         submitted = st.form_submit_button("💾 Enregistrer", type="primary")
@@ -168,9 +194,91 @@ def show_new_creditor_form():
                         VALUES (?, ?, ?, ?)
                     """
                     db.execute(query, (code, name, creditor_type, country_code))
-                    db.commit()
+                    db.connection.commit()
                 
                 st.success(f"✅ Créancier {name} enregistré!")
+                
+            except Exception as e:
+                st.error(f"❌ Erreur: {e}")
+
+
+def show_edit_creditor_form(creditor_id: int):
+    """Formulaire de modification d'un créancier"""
+    
+    st.subheader(f"✏️ Modifier le créancier #{creditor_id}")
+    
+    with Database() as db:
+        # Récupérer les données actuelles
+        creditor = db.fetchone("SELECT * FROM creditors WHERE id = ?", (creditor_id,))
+        if not creditor:
+            st.error("Créancier non trouvé")
+            return
+        
+        cred_dict = dict(creditor)
+        
+        # Récupérer les pays
+        countries = db.fetchall("SELECT code_iso3 as code, name_fr FROM countries ORDER BY name_fr")
+    
+    # Créer un dictionnaire pour le mapping
+    countries_dict = {c['code']: c['name_fr'] for c in countries}
+    countries_keys = [None] + list(countries_dict.keys())
+    
+    with st.form("edit_creditor_form"):
+        code = st.text_input(
+            "Code du créancier *",
+            value=cred_dict.get('code', ''),
+            help="Code court unique"
+        )
+        
+        name = st.text_input(
+            "Nom complet *",
+            value=cred_dict.get('name', '')
+        )
+        
+        types_list = ["bilateral", "multilateral", "commercial", "supplier"]
+        current_type_idx = types_list.index(cred_dict['type']) if cred_dict.get('type') in types_list else 0
+        creditor_type = st.selectbox(
+            "Type de créancier *",
+            types_list,
+            index=current_type_idx,
+            format_func=lambda x: {
+                "bilateral": "Bilatéral",
+                "multilateral": "Multilatéral",
+                "commercial": "Commercial",
+                "supplier": "Fournisseur"
+            }.get(x, x)
+        )
+        
+        current_country = cred_dict.get('country_code')
+        current_country_idx = countries_keys.index(current_country) if current_country in countries_keys else 0
+        country_code = st.selectbox(
+            "Pays d'origine",
+            countries_keys,
+            index=current_country_idx,
+            format_func=lambda x: countries_dict.get(x, 'Non spécifié') if x else 'Non spécifié'
+        )
+        
+        submitted = st.form_submit_button("💾 Enregistrer les modifications", type="primary")
+        
+        if submitted:
+            if not code or not name:
+                st.error("❌ Code et nom sont obligatoires")
+                return
+            
+            try:
+                with Database() as db:
+                    query = """
+                        UPDATE creditors SET
+                            code = ?, name = ?, type = ?, country_code = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                    """
+                    db.execute(query, (code, name, creditor_type, country_code, creditor_id))
+                    db.connection.commit()
+                
+                st.success(f"✅ Créancier {name} modifié avec succès!")
+                st.session_state['edit_creditor_id'] = None
+                st.rerun()
                 
             except Exception as e:
                 st.error(f"❌ Erreur: {e}")

@@ -92,7 +92,8 @@ def main():
                 "creditors": "🏦 Créanciers",
                 "schedule": "📅 " + get_text(i18n, "menu_schedule"),
                 "analytics": "📈 " + get_text(i18n, "menu_analytics"),
-                "import": "📥 " + get_text(i18n, "menu_import"),
+                "import_pdf": "📄 " + get_text(i18n, "menu_import"),
+                "import_data": "📥 Import Excel/CSV",
                 "admin": "⚙️ " + get_text(i18n, "menu_admin")
             }
             
@@ -119,8 +120,10 @@ def display_page(page: str, username: str):
         show_schedule()
     elif page == "analytics":
         show_analytics()
-    elif page == "import":
+    elif page == "import_pdf":
         show_import_pdf()
+    elif page == "import_data":
+        show_import_data()
     elif page == "admin":
         show_admin()
 
@@ -189,6 +192,12 @@ def show_import_pdf():
     """Page d'import de données depuis PDF"""
     from src.views.pdf_import_view import show_pdf_import_view
     show_pdf_import_view()
+
+
+def show_import_data():
+    """Page d'import de données depuis Excel/CSV/TXT"""
+    from src.views.import_view import show_import_view
+    show_import_view()
 
 
 def show_admin():

@@ -45,22 +45,33 @@ def show_country_analysis():
     st.subheader("Analyse de la dette par pays")
     
     with Database() as db:
-        countries = db.fetchall("SELECT code, name_fr FROM countries ORDER BY name_fr")
+        countries = db.fetchall("SELECT id, code_iso3 as code, name_fr FROM countries ORDER BY name_fr")
+    
+    # Créer un dictionnaire pour le mapping
+    countries_dict = {c['code']: c['name_fr'] for c in countries}
+    countries_id_dict = {c['code']: c['id'] for c in countries}
     
     # Sélection du/des pays
     selected_countries = st.multiselect(
         "Sélectionner un ou plusieurs pays",
-        [c['code'] for c in countries],
-        format_func=lambda x: dict(countries)[x]['name_fr'] if countries else x
+        list(countries_dict.keys()),
+        format_func=lambda x: countries_dict.get(x, x)
     )
     
     if not selected_countries:
         st.info("👆 Sélectionnez au moins un pays pour voir les analyses")
         return
     
+    # Obtenir les IDs des pays sélectionnés
+    selected_country_ids = [countries_id_dict.get(code) for code in selected_countries if code in countries_id_dict]
+    
+    if not selected_country_ids:
+        st.warning("Pays non trouvés")
+        return
+    
     with Database() as db:
         # Requête pour obtenir les données du/des pays
-        placeholders = ','.join(['?' for _ in selected_countries])
+        placeholders = ','.join(['?' for _ in selected_country_ids])
         query = f"""
             SELECT 
                 c.name_fr as pays,
@@ -73,11 +84,11 @@ def show_country_analysis():
             FROM loans l
             JOIN countries c ON l.country_id = c.id
             LEFT JOIN creditors cr ON l.creditor_id = cr.id
-            WHERE c.code IN ({placeholders})
+            WHERE c.id IN ({placeholders})
             GROUP BY c.name_fr, l.currency_code, cr.type, l.status
         """
         
-        data = db.fetchall(query, tuple(selected_countries))
+        data = db.fetchall(query, tuple(selected_country_ids))
     
     if not data:
         st.warning("Aucune donnée disponible pour les pays sélectionnés")
