@@ -86,3 +86,8 @@ config/secrets.yaml
 # Streamlit
 .streamlit/secrets.toml
 
+
+# Binary files not allowed on HF
+*.pdf
+*.xls
+*.xlsx
